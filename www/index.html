@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Jadwal Olahraga</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Aplikasi jadwal olahraga mingguan berbentuk mobile. Pengguna menyusun sesi latihan per hari, menandai sesi selesai, melihat progres mingguan, kalori dan streak, serta membaca panduan jenis olahraga. Mirip aplikasi workout planner atau habit tracker di HP.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: bingkai ponsel di tengah; header atas, area gulir, tab bawah. Biru listrik = aksi, hijau mint = selesai. */
+:root{
+  --bg:#F2F5FB; --surface:#FFFFFF; --ink:#14203A; --muted:#5F6E8C; --line:#DDE4F2;
+  --accent:#3451F0; --accent-ink:#FFFFFF; --accent-soft:#E3E8FF; --mint:#0F9F73; --mint-soft:#D9F4EA; --amber:#D98A0B; --bad:#C93B3B;
+  --f-body:'Plus Jakarta Sans',system-ui,sans-serif; --f-disp:'Sora','Plus Jakarta Sans',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1324; --surface:#161E36; --ink:#E9EEFB; --muted:#98A5C4; --line:#27325A;
+  --accent:#7D92FF; --accent-ink:#0B1233; --accent-soft:#222C5C; --mint:#3DD9A6; --mint-soft:#133D33; --amber:#F2B04A; --bad:#F27C7C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1324; --surface:#161E36; --ink:#E9EEFB; --muted:#98A5C4; --line:#27325A;
+  --accent:#7D92FF; --accent-ink:#0B1233; --accent-soft:#222C5C; --mint:#3DD9A6; --mint-soft:#133D33; --amber:#F2B04A; --bad:#F27C7C; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);margin:0;display:flex;justify-content:center;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{width:100%;max-width:440px;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+@media(min-width:520px){#app{border-inline:1px solid var(--line)}}
+#main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.pad{padding:16px}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top h1{font-size:16px;margin:0;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);flex:none}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.brand{font-family:var(--f-disp);font-weight:700;font-size:20px;letter-spacing:-.02em}
+.brand b{color:var(--accent)}
+h2{font-size:15px;margin:0 0 10px;font-weight:700}
+.sub{color:var(--muted);font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 18px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;width:100%}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.sm{height:36px;width:auto;padding:0 14px;font-size:13px;border-radius:10px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label,.lbl{font-weight:600;font-size:12.5px}
+.field input,.field select,.field textarea{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;min-width:0}
+.field textarea{min-height:70px;resize:vertical}
+.field .err,.err{color:var(--bad);font-size:12px}
+.field.bad input,.field.bad textarea,.field.bad select{border-color:var(--bad)}
+.surface{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.row{display:flex;gap:12px;align-items:center;min-width:0}
+.between{justify-content:space-between}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:16px}
+.seg button{flex:1;height:38px;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:12.5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11.5px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.pill.good{background:var(--mint-soft);color:var(--mint)}
+.pill.warn{background:color-mix(in srgb,var(--amber) 20%,transparent);color:var(--amber)}
+#tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:10.5px;font-weight:600;color:var(--muted)}
+.tab.on{color:var(--accent)}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:18px;display:flex;align-items:center;gap:16px;margin:12px 0 14px}
+.hero .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hero b{font-family:var(--f-disp);font-size:20px;line-height:1.2}
+.ring{position:relative;width:96px;height:96px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.25)} .ring .fg{stroke:#fff}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-disp);font-weight:700;font-size:20px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.stat div{padding:12px 8px;text-align:center}
+.stat b{display:block;font-family:var(--f-disp);font-size:19px;font-variant-numeric:tabular-nums}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--muted);position:relative}
+.day b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.day.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.day.on b{color:var(--accent-ink)}
+.day.today:not(.on) b{color:var(--accent)}
+.day i{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.day.on i{background:#fff}
+.sess{display:flex;gap:12px;align-items:center;padding:12px;margin-bottom:10px;width:100%;text-align:left}
+.sess .tm{width:54px;flex:none;font-family:var(--f-disp);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.sess .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sess .info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
+.chk svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chk.on{background:var(--mint);border-color:var(--mint);color:#fff}
+.sess.done .info b{text-decoration:line-through;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.kv span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.guide{display:flex;gap:12px;align-items:center;padding:12px;margin-bottom:10px;width:100%;text-align:left}
+.badge{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none;font-family:var(--f-disp);font-weight:700;font-size:18px}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty b{color:var(--ink)}.empty .btn{width:auto}
+.toast{position:absolute;left:16px;right:16px;bottom:78px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-weight:600;z-index:20;text-align:center}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;z-index:30}
+.sheet>div{background:var(--surface);width:100%;padding:20px 16px 24px;border-radius:18px 18px 0 0;display:flex;flex-direction:column;gap:12px}
+.splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--accent);color:var(--accent-ink)}
+.splash .brand{font-size:38px}.splash .brand b{color:#fff}
+.splash svg{width:64px;height:64px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hint{background:var(--accent-soft);border-radius:12px;padding:12px;font-size:12.5px;margin-top:14px}
+.hint code{font-family:ui-monospace,monospace;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--mint)}
+.mt{margin-top:16px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* ========= DATA (disimpan di localStorage) ========= */
+const KEY = 'jadwal_olahraga_v1', SKEY = 'jadwal_olahraga_user';
+const HARI = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'], HS = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+const BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+/* MET = ukuran intensitas; kalori ≈ MET × berat(kg) × jam */
+const JENIS = [
+  {nama:'Lari', tipe:'Kardio', met:9.8, manfaat:'Melatih jantung dan paru-paru, membakar kalori tinggi.', tips:'Mulai dengan jalan cepat 5 menit, lalu lari ringan. Gunakan sepatu yang pas.'},
+  {nama:'Jalan Cepat', tipe:'Kardio', met:4.3, manfaat:'Ringan di sendi, cocok untuk pemula dan pemulihan.', tips:'Ayunkan lengan dan jaga punggung tetap tegak.'},
+  {nama:'Bersepeda', tipe:'Kardio', met:7.5, manfaat:'Menguatkan otot kaki dan stamina tanpa banyak beban pada lutut.', tips:'Atur tinggi sadel supaya lutut hampir lurus saat pedal di bawah.'},
+  {nama:'Renang', tipe:'Kardio', met:6.0, manfaat:'Melatih seluruh tubuh dan aman untuk sendi.', tips:'Pemanasan di luar air dulu, dan jangan berenang sendirian.'},
+  {nama:'Lompat Tali', tipe:'Kardio', met:11.0, manfaat:'Membakar kalori cepat dan melatih koordinasi.', tips:'Lompat rendah, mendarat dengan ujung kaki, mulai 30 detik per set.'},
+  {nama:'Push-up & Sit-up', tipe:'Kekuatan', met:5.0, manfaat:'Menguatkan dada, lengan, dan otot perut tanpa alat.', tips:'Utamakan bentuk yang benar daripada jumlah. Istirahat 30 detik antar set.'},
+  {nama:'Yoga', tipe:'Fleksibilitas', met:2.5, manfaat:'Meningkatkan kelenturan, keseimbangan, dan ketenangan.', tips:'Atur napas, jangan memaksa gerakan yang terasa sakit.'},
+  {nama:'Peregangan', tipe:'Fleksibilitas', met:2.3, manfaat:'Mengurangi kaku otot dan membantu pemulihan.', tips:'Tahan tiap gerakan 15-30 detik tanpa memantul.'},
+  {nama:'Bulu Tangkis', tipe:'Permainan', met:5.5, manfaat:'Melatih kelincahan, refleks, dan stamina sambil bermain.', tips:'Lakukan pemanasan bahu dan pergelangan kaki.'},
+  {nama:'Futsal', tipe:'Permainan', met:7.0, manfaat:'Melatih kecepatan, kerja sama tim, dan daya tahan.', tips:'Pakai sepatu futsal dan minum cukup di sela permainan.'},
+  {nama:'Basket', tipe:'Permainan', met:6.5, manfaat:'Melatih lompatan, koordinasi, dan stamina.', tips:'Pemanasan lutut dan pergelangan kaki sebelum bermain.'},
+  {nama:'Voli', tipe:'Permainan', met:4.0, manfaat:'Melatih refleks, kekuatan bahu, dan kerja sama.', tips:'Latih passing bawah dulu sebelum smash.'}
+];
+const TIPE = ['Semua','Kardio','Kekuatan','Fleksibilitas','Permainan'];
+const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dayIdx = d => (d.getDay() + 6) % 7;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x };
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d };
+const weekStart = off => addDays(today(), -dayIdx(today()) + off * 7);
+
+const SEED = () => {
+  const ws = weekStart(0), mon = dk(ws);
+  return {
+    users:[{id:1, nama:'Pengguna Contoh', email:'demo@olahraga.id', pass:'demo123', berat:55, target:4}],
+    sessions:[
+      {id:1, userId:1, jenis:'Lari', hari:[0], jam:'06:00', durasi:30, catatan:'Keliling lapangan 5 putaran'},
+      {id:2, userId:1, jenis:'Yoga', hari:[2], jam:'18:30', durasi:40, catatan:''},
+      {id:3, userId:1, jenis:'Bersepeda', hari:[4], jam:'06:00', durasi:45, catatan:''},
+      {id:4, userId:1, jenis:'Bulu Tangkis', hari:[5], jam:'16:00', durasi:60, catatan:'Main bareng teman'},
+      {id:5, userId:1, jenis:'Jalan Cepat', hari:[6], jam:'07:00', durasi:30, catatan:''}
+    ],
+    done:{1:['1|' + mon]}, nextSession:6, nextUser:2
+  };
+};
+let DB; try { DB = JSON.parse(localStorage.getItem(KEY)) } catch(e){}
+if (!DB || !DB.sessions) DB = SEED();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)) } catch(e){} };
+
+/* ========= STATE & HELPER ========= */
+const S = {screen:'splash', user:null, params:{}, form:{}, errors:{}, authMode:'login', wk:0, day:dayIdx(today()), tipe:'Semua', confirm:null, toast:''};
+try { const id = +localStorage.getItem(SKEY); S.user = DB.users.find(u => u.id === id) || null } catch(e){}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jenis = n => JENIS.find(j => j.nama === n) || JENIS[0];
+const mySessions = () => DB.sessions.filter(s => s.userId === S.user.id);
+const sess = id => DB.sessions.find(s => s.id === id);
+const doneSet = () => (DB.done[S.user.id] ||= []);
+const isDone = (id, date) => doneSet().includes(id + '|' + date);
+const kalori = (s, user = S.user) => Math.round(jenis(s.jenis).met * user.berat * s.durasi / 60);
+const fmtShort = d => `${d.getDate()} ${BULAN[d.getMonth()]}`;
+function occ(off) { // semua sesi terjadwal pada minggu ke-off
+  const ws = weekStart(off), out = [];
+  for (let i = 0; i < 7; i++) mySessions().filter(s => s.hari.includes(i)).forEach(s => out.push({s, date:dk(addDays(ws, i)), idx:i}));
+  return out;
+}
+function streak() {
+  let n = 0, d = today();
+  for (let i = 0; i < 365; i++, d = addDays(d, -1)) {
+    const has = doneSet().some(x => x.split('|')[1] === dk(d));
+    if (has) n++; else if (i > 0) break;
+  }
+  return n;
+}
+const ic = {
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', plus:'<path d="M12 5v14M5 12h14"/>', out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  left:'<path d="M15 5l-7 7 7 7"/>', right:'<path d="M9 5l7 7-7 7"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const svg = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic[n]}</svg>`;
+const chk = on => `<span class="chk ${on ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>`;
+function toast(m) { S.toast = m; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = ''; render() }, 1800) }
+function go(screen, params = {}) { S.screen = screen; S.params = params; S.errors = {}; S.confirm = null; render() }
+
+/* ========= TAMPILAN ========= */
+const vSplash = () => `<div class="splash"><svg viewBox="0 0 24 24">${ic.bolt}</svg><div class="brand">Gerak<b>Yuk</b></div><div style="opacity:.9">Jadwal olahraga mingguanmu</div></div>`;
+
+function vAuth() {
+  const reg = S.authMode === 'register', e = S.errors, f = S.form;
+  const fld = (id, label, type = 'text', ph = '') => `<div class="field ${e[id] ? 'bad' : ''}"><label for="${id}">${label}</label>
+    <input id="${id}" name="${id}" type="${type}" placeholder="${ph}" value="${esc(f[id] || '')}" autocomplete="off">${e[id] ? `<span class="err">${e[id]}</span>` : ''}</div>`;
+  return `<div class="pad" style="padding-top:28px"><div class="brand" style="font-size:28px">Gerak<b>Yuk</b></div>
+    <p class="sub" style="margin:4px 0 20px">${reg ? 'Buat akun untuk menyusun jadwalmu.' : 'Masuk untuk melihat jadwal olahragamu.'}</p>
+    <div class="seg"><button data-act="mode" data-m="login" class="${reg ? '' : 'on'}">Masuk</button><button data-act="mode" data-m="register" class="${reg ? 'on' : ''}">Daftar</button></div>
+    <form data-form="${reg ? 'register' : 'login'}" novalidate>
+      ${reg ? fld('nama', 'Nama', 'text', 'Contoh: Redita') : ''}${fld('email', 'Email', 'email', 'nama@email.com')}${fld('pass', 'Kata sandi', 'password', 'Minimal 6 karakter')}
+      ${reg ? fld('berat', 'Berat badan (kg)', 'number', 'Untuk perkiraan kalori') : ''}
+      <button class="btn" type="submit">${reg ? 'Daftar sekarang' : 'Masuk'}</button></form>
+    ${reg ? '' : `<div class="hint"><b>Akun contoh</b><br><code>demo@olahraga.id</code> / <code>demo123</code></div>`}</div>`;
+}
+
+function sessRow(o, opts = {}) {
+  const {s, date} = o, d = isDone(s.id, date), past = date < dk(today());
+  const status = d ? '<span class="pill good">Selesai</span>' : past ? '<span class="pill warn">Terlewat</span>' : '';
+  return `<div class="surface sess ${d ? 'done' : ''}"><div class="tm">${s.jam}</div>
+    <button class="info" style="text-align:left" data-act="open" data-id="${s.id}" data-date="${date}"><b>${esc(s.jenis)}</b>
+      <span class="sub">${s.durasi} menit · ±${kalori(s)} kkal ${status}</span></button>
+    <button data-act="tog" data-id="${s.id}" data-date="${date}" aria-label="Tandai selesai">${chk(d)}</button></div>`;
+}
+function vHome() {
+  const all = occ(0), done = all.filter(o => isDone(o.s.id, o.date)), pct = all.length ? done.length / all.length : 0;
+  const menit = done.reduce((a, o) => a + o.s.durasi, 0), kal = done.reduce((a, o) => a + kalori(o.s), 0);
+  const td = all.filter(o => o.date === dk(today())).sort((a, b) => a.s.jam.localeCompare(b.s.jam));
+  const C = 2 * Math.PI * 42;
+  const msg = !all.length ? 'Belum ada jadwal minggu ini' : pct >= 1 ? 'Target minggu ini tercapai!' : `${all.length - done.length} sesi lagi minggu ini`;
+  return `<div class="top"><div class="brand" style="flex:1">Gerak<b>Yuk</b></div><button class="btn sm" data-act="add">${svg('plus')} Sesi</button></div><div class="pad">
+    <div class="sub">${HARI[dayIdx(today())]}, ${fmtShort(today())} · Halo, ${esc(S.user.nama.split(' ')[0])}</div>
+    <div class="hero"><div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" cx="50" cy="50" r="42" stroke-dasharray="${pct * C} ${C}"/></svg><span>${Math.round(pct * 100)}%</span></div>
+      <div class="t"><span style="opacity:.85;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Progres minggu ini</span><b>${done.length} dari ${all.length} sesi</b><span>${msg}</span></div></div>
+    <div class="stat"><div class="surface"><b>${menit}</b><span class="sub">Menit</span></div><div class="surface"><b>${kal}</b><span class="sub">Kkal</span></div><div class="surface"><b>${streak()}</b><span class="sub">Hari beruntun</span></div></div>
+    <div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Hari ini</h2><button class="sub" style="color:var(--accent);font-weight:700" data-act="tab" data-s="jadwal">Lihat semua</button></div>
+    ${td.length ? td.map(o => sessRow(o)).join('') : `<div class="surface empty"><b>Tidak ada sesi hari ini</b><span>Hari istirahat juga bagian dari latihan.</span><button class="btn sm" data-act="add">Tambah sesi</button></div>`}</div>`;
+}
+function vJadwal() {
+  const ws = weekStart(S.wk), we = addDays(ws, 6), sel = dk(addDays(ws, S.day)), all = occ(S.wk);
+  const list = all.filter(o => o.idx === S.day).sort((a, b) => a.s.jam.localeCompare(b.s.jam));
+  return `<div class="top"><h1>Jadwal mingguan</h1><button class="btn sm" data-act="add">${svg('plus')} Tambah</button></div><div class="pad">
+    <div class="row between" style="margin-bottom:12px"><button class="ico" data-act="wk" data-d="-1" aria-label="Minggu sebelumnya">${svg('left')}</button>
+      <div style="text-align:center"><b>${fmtShort(ws)} – ${fmtShort(we)} ${we.getFullYear()}</b><div class="sub">${S.wk === 0 ? 'Minggu ini' : S.wk < 0 ? 'Minggu lalu' : 'Minggu depan'}</div></div>
+      <button class="ico" data-act="wk" data-d="1" aria-label="Minggu berikutnya">${svg('right')}</button></div>
+    <div class="days">${HS.map((h, i) => { const d = addDays(ws, i), has = all.some(o => o.idx === i);
+      return `<button class="day ${S.day === i ? 'on' : ''} ${dk(d) === dk(today()) ? 'today' : ''}" data-act="day" data-i="${i}">${h}<b>${d.getDate()}</b>${has ? '<i></i>' : ''}</button>` }).join('')}</div>
+    <h2>${HARI[S.day]}, ${fmtShort(addDays(ws, S.day))}</h2>
+    ${list.length ? list.map(o => sessRow(o)).join('') : `<div class="surface empty"><b>Belum ada sesi</b><span>Tambahkan latihan untuk hari ${HARI[S.day]}.</span><button class="btn sm" data-act="add" data-day="${S.day}">Tambah sesi</button></div>`}</div>`;
+}
+function vForm() {
+  const f = S.form, e = S.errors, edit = S.params.id;
+  return `<div class="top"><button class="ico" data-act="back" aria-label="Kembali">${svg('back')}</button><h1>${edit ? 'Edit sesi' : 'Tambah sesi'}</h1></div><div class="pad">
+    <form data-form="sesi" novalidate>
+      <div class="field"><label for="jenis">Jenis olahraga</label><select id="jenis" name="jenis">${JENIS.map(j => `<option ${f.jenis === j.nama ? 'selected' : ''}>${j.nama}</option>`).join('')}</select></div>
+      <div class="field ${e.hari ? 'bad' : ''}"><span class="lbl">Hari</span><div class="chips wrap">${HS.map((h, i) => `<button type="button" class="chip ${f.hari.includes(i) ? 'on' : ''}" data-act="fh" data-i="${i}">${h}</button>`).join('')}</div>${e.hari ? `<span class="err">${e.hari}</span>` : ''}</div>
+      <div class="field ${e.jam ? 'bad' : ''}"><label for="jam">Jam mulai</label><input id="jam" name="jam" type="time" value="${esc(f.jam || '')}">${e.jam ? `<span class="err">${e.jam}</span>` : ''}</div>
+      <div class="field ${e.durasi ? 'bad' : ''}"><label for="durasi">Durasi (menit)</label><input id="durasi" name="durasi" type="number" inputmode="numeric" value="${esc(f.durasi ?? '')}">${e.durasi ? `<span class="err">${e.durasi}</span>` : ''}</div>
+      <div class="field"><label for="catatan">Catatan (opsional)</label><textarea id="catatan" name="catatan" placeholder="Contoh: lari di lapangan, bawa botol minum">${esc(f.catatan || '')}</textarea></div>
+      <button class="btn" type="submit">${edit ? 'Simpan perubahan' : 'Simpan sesi'}</button></form></div>`;
+}
+function vDetail() {
+  const s = sess(S.params.id), date = S.params.date, j = jenis(s.jenis), d = isDone(s.id, date);
+  return `<div class="top"><button class="ico" data-act="back" aria-label="Kembali">${svg('back')}</button><h1>Detail sesi</h1></div><div class="pad">
+    <div class="row" style="margin-bottom:14px"><div class="badge">${esc(s.jenis[0])}</div><div style="min-width:0"><b style="font-family:var(--f-disp);font-size:20px">${esc(s.jenis)}</b><div class="sub"><span class="pill">${j.tipe}</span> ${d ? '<span class="pill good">Selesai</span>' : ''}</div></div></div>
+    <div class="surface" style="padding:4px 14px;margin-bottom:14px"><div class="kv"><span>Hari</span><span>${s.hari.map(i => HARI[i]).join(', ')}</span></div><div class="kv"><span>Jam</span><span>${s.jam}</span></div>
+      <div class="kv"><span>Durasi</span><span>${s.durasi} menit</span></div><div class="kv"><span>Perkiraan kalori</span><span>±${kalori(s)} kkal</span></div>
+      ${s.catatan ? `<div class="kv"><span>Catatan</span><span>${esc(s.catatan)}</span></div>` : ''}</div>
+    <h2>Manfaat</h2><p style="margin:0 0 12px;line-height:1.55">${esc(j.manfaat)}</p><h2>Tips</h2><p style="margin:0 0 18px;line-height:1.55">${esc(j.tips)}</p>
+    <button class="btn" data-act="tog" data-id="${s.id}" data-date="${date}">${d ? 'Batalkan tanda selesai' : 'Tandai selesai'} (${date.split('-').reverse().slice(0, 2).join('/')})</button>
+    <div class="row mt"><button class="btn ghost" data-act="edit" data-id="${s.id}">Edit</button><button class="btn ghost" style="color:var(--bad)" data-act="delask" data-id="${s.id}">Hapus</button></div></div>`;
+}
+function vPanduan() {
+  const list = JENIS.filter(j => S.tipe === 'Semua' || j.tipe === S.tipe);
+  return `<div class="top"><h1>Panduan olahraga</h1></div><div class="pad">
+    <div class="chips" style="margin-bottom:14px">${TIPE.map(t => `<button class="chip ${S.tipe === t ? 'on' : ''}" data-act="tipe" data-t="${t}">${t}</button>`).join('')}</div>
+    ${list.map(j => `<button class="surface guide" data-act="gdetail" data-n="${esc(j.nama)}"><div class="badge">${j.nama[0]}</div><div style="flex:1;min-width:0"><b>${j.nama}</b>
+      <div class="sub">${j.tipe} · ±${Math.round(j.met * S.user.berat / 2)} kkal / 30 menit</div></div>${svg('right')}</button>`).join('')}</div>`;
+}
+function vGuide() {
+  const j = jenis(S.params.nama);
+  return `<div class="top"><button class="ico" data-act="back" aria-label="Kembali">${svg('back')}</button><h1>${j.nama}</h1></div><div class="pad">
+    <span class="pill">${j.tipe}</span>
+    <div class="surface" style="padding:4px 14px;margin:14px 0"><div class="kv"><span>Intensitas (MET)</span><span>${j.met}</span></div>
+      <div class="kv"><span>Kalori 30 menit</span><span>±${Math.round(j.met * S.user.berat / 2)} kkal</span></div></div>
+    <h2>Manfaat</h2><p style="margin:0 0 12px;line-height:1.55">${esc(j.manfaat)}</p><h2>Tips</h2><p style="margin:0 0 18px;line-height:1.55">${esc(j.tips)}</p>
+    <button class="btn" data-act="add" data-jenis="${esc(j.nama)}">Jadwalkan olahraga ini</button></div>`;
+}
+function vProfile() {
+  const u = S.user, e = S.errors, f = S.form, total = doneSet().length, ws = occ(0), dn = ws.filter(o => isDone(o.s.id, o.date)).length;
+  const fld = (id, label, type, min) => `<div class="field ${e[id] ? 'bad' : ''}"><label for="${id}">${label}</label><input id="${id}" name="${id}" type="${type}" value="${esc(f[id] ?? u[id])}">${e[id] ? `<span class="err">${e[id]}</span>` : ''}</div>`;
+  return `<div class="top"><h1>Profil</h1></div><div class="pad">
+    <div class="row" style="margin-bottom:16px"><div class="badge" style="width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:22px">${esc(u.nama[0].toUpperCase())}</div>
+      <div style="min-width:0"><b style="font-size:16px">${esc(u.nama)}</b><div class="sub" style="overflow-wrap:anywhere">${esc(u.email)}</div></div></div>
+    <div class="surface" style="padding:14px;margin-bottom:16px"><div class="row between"><b>Target minggu ini</b><span class="sub">${dn} / ${u.target} sesi</span></div>
+      <div class="bar" style="margin-top:10px"><i style="width:${Math.min(100, dn / u.target * 100)}%"></i></div><div class="sub" style="margin-top:8px">Total ${total} sesi selesai sejak bergabung</div></div>
+    <form data-form="profile" novalidate>${fld('nama', 'Nama', 'text')}${fld('berat', 'Berat badan (kg)', 'number')}${fld('target', 'Target sesi per minggu', 'number')}
+      <button class="btn" type="submit">Simpan perubahan</button></form>
+    <button class="btn ghost mt" data-act="logout">${svg('out')} Keluar</button></div>`;
+}
+
+/* ========= RENDER ========= */
+const TABS = [['home', 'Beranda', 'home'], ['jadwal', 'Jadwal', 'cal'], ['panduan', 'Panduan', 'bolt'], ['profile', 'Profil', 'user']];
+const VIEWS = {splash:vSplash, auth:vAuth, home:vHome, jadwal:vJadwal, form:vForm, detail:vDetail, panduan:vPanduan, gdetail:vGuide, profile:vProfile};
+function render() {
+  const keep = $('#main')?.scrollTop || 0, fid = document.activeElement?.id;
+  const showTabs = S.user && TABS.some(t => t[0] === S.screen);
+  $('#app').innerHTML = `<div id="main">${VIEWS[S.screen]()}</div>` + (showTabs ? `<nav id="tabs">${TABS.map(([s, l, i]) =>
+    `<button class="tab ${S.screen === s ? 'on' : ''}" data-act="tab" data-s="${s}">${svg(i)}${l}</button>`).join('')}</nav>` : '')
+    + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '')
+    + (S.confirm ? `<div class="sheet"><div><b style="font-size:16px">Hapus sesi ini?</b><span class="sub">${esc(sess(S.confirm)?.jenis || '')} akan dihapus dari semua hari di jadwal.</span>
+        <button class="btn danger" data-act="delyes">Ya, hapus</button><button class="btn ghost" data-act="delno">Batal</button></div></div>` : '');
+  $('#main').scrollTop = keep; if (fid) document.getElementById(fid)?.focus();
+}
+
+/* ========= AKSI ========= */
+function toggleDone(id, date) {
+  if (date > dk(today())) return toast('Sesi ini belum waktunya');
+  const set = doneSet(), k = id + '|' + date, i = set.indexOf(k);
+  i >= 0 ? set.splice(i, 1) : set.push(k); save(); render();
+}
+const syncForm = () => document.querySelectorAll('form input, form textarea, form select').forEach(el => { if (el.name) S.form[el.name] = el.value });
+const need = (e, k, v, m) => { if (!String(v ?? '').trim()) e[k] = m };
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return;
+  const d = t.dataset, a = d.act, id = +d.id;
+  if (a === 'tab') go(d.s)
+  else if (a === 'back') go(S.screen === 'gdetail' ? 'panduan' : S.params.from || 'jadwal')
+  else if (a === 'mode') { S.authMode = d.m; S.form = {}; S.errors = {}; render() }
+  else if (a === 'wk') { S.wk += +d.d; render() }
+  else if (a === 'day') { S.day = +d.i; render() }
+  else if (a === 'tipe') { S.tipe = d.t; render() }
+  else if (a === 'gdetail') go('gdetail', {nama:d.n})
+  else if (a === 'open') go('detail', {id, date:d.date, from:S.screen})
+  else if (a === 'tog') toggleDone(id, d.date)
+  else if (a === 'add') { S.form = {jenis:d.jenis || JENIS[0].nama, hari:[d.day !== undefined ? +d.day : (S.screen === 'jadwal' ? S.day : dayIdx(today()))], jam:'06:00', durasi:30, catatan:''}; go('form', {from:S.screen === 'gdetail' ? 'panduan' : S.screen}) }
+  else if (a === 'edit') { const s = sess(id); S.form = {...s, hari:[...s.hari]}; go('form', {id, from:'jadwal'}) }
+  else if (a === 'fh') { syncForm(); const h = S.form.hari, i = +d.i; h.includes(i) ? h.splice(h.indexOf(i), 1) : h.push(i); render() }
+  else if (a === 'delask') { S.confirm = id; render() }
+  else if (a === 'delno') { S.confirm = null; render() }
+  else if (a === 'delyes') { const sid = S.confirm; DB.sessions = DB.sessions.filter(s => s.id !== sid); DB.done[S.user.id] = doneSet().filter(x => !x.startsWith(sid + '|')); save(); go('jadwal'); toast('Sesi dihapus') }
+  else if (a === 'logout') { S.user = null; try { localStorage.removeItem(SKEY) } catch(x){} S.form = {}; go('auth') }
+});
+
+document.addEventListener('submit', ev => {
+  ev.preventDefault(); const kind = ev.target.dataset.form; if (!kind) return; syncForm();
+  const f = S.form, e = {}; S.errors = e;
+  const login = u => { S.user = u; try { localStorage.setItem(SKEY, u.id) } catch(x){} S.form = {}; go('home') };
+  if (kind === 'login') {
+    need(e, 'email', f.email, 'Email wajib diisi'); need(e, 'pass', f.pass, 'Kata sandi wajib diisi');
+    if (!Object.keys(e).length) { const u = DB.users.find(x => x.email.toLowerCase() === f.email.trim().toLowerCase() && x.pass === f.pass);
+      if (!u) { e.pass = 'Email atau kata sandi salah'; return render() } return login(u) }
+  }
+  if (kind === 'register') {
+    need(e, 'nama', f.nama, 'Nama wajib diisi');
+    if (!/^\S+@\S+\.\S+$/.test(f.email || '')) e.email = 'Format email belum benar';
+    else if (DB.users.some(x => x.email.toLowerCase() === f.email.trim().toLowerCase())) e.email = 'Email sudah terdaftar';
+    if ((f.pass || '').length < 6) e.pass = 'Kata sandi minimal 6 karakter';
+    if (!(+f.berat >= 20 && +f.berat <= 250)) e.berat = 'Isi berat badan 20-250 kg';
+    if (!Object.keys(e).length) { const u = {id:DB.nextUser++, nama:f.nama.trim(), email:f.email.trim(), pass:f.pass, berat:+f.berat, target:3}; DB.users.push(u); save(); return login(u) }
+  }
+  if (kind === 'profile') {
+    need(e, 'nama', f.nama, 'Nama wajib diisi');
+    if (!(+f.berat >= 20 && +f.berat <= 250)) e.berat = 'Berat badan 20-250 kg';
+    if (!(+f.target >= 1 && +f.target <= 21)) e.target = 'Target 1-21 sesi';
+    if (!Object.keys(e).length) { Object.assign(S.user, {nama:f.nama.trim(), berat:+f.berat, target:Math.floor(+f.target)}); save(); S.form = {}; return toast('Profil disimpan') }
+  }
+  if (kind === 'sesi') {
+    if (!f.hari.length) e.hari = 'Pilih minimal satu hari';
+    if (!f.jam) e.jam = 'Jam mulai wajib diisi';
+    if (!(+f.durasi >= 5 && +f.durasi <= 240)) e.durasi = 'Durasi 5-240 menit';
+    if (!e.hari && !e.jam) { const bentrok = mySessions().find(s => s.id !== S.params.id && s.jam === f.jam && s.hari.some(h => f.hari.includes(h)));
+      if (bentrok) e.jam = `Sudah ada ${bentrok.jenis} di jam ini pada hari yang sama` }
+    if (!Object.keys(e).length) {
+      const data = {jenis:f.jenis, hari:[...f.hari].sort(), jam:f.jam, durasi:Math.floor(+f.durasi), catatan:(f.catatan || '').trim()};
+      if (S.params.id) Object.assign(sess(S.params.id), data); else DB.sessions.push({...data, id:DB.nextSession++, userId:S.user.id});
+      save(); go('jadwal'); return toast('Jadwal tersimpan');
+    }
+  }
+  render();
+});
+
+/* ========= START ========= */
+render();
+setTimeout(() => { if (S.screen === 'splash') go(S.user ? 'home' : 'auth') }, 1500);
+</script>
+
+</body></html>
